@@ -14,13 +14,16 @@ app.use(express.json({ limit: '10mb' }));
 const PORT = Number(process.env.PORT) || 3000;
 
 // Determine environment:
-// In Cloud Run, K_SERVICE or K_REVISION is set by the infrastructure.
-// When deployed or when NODE_ENV=production, or when dist/index.html is present (unless explicitly NODE_ENV=development).
+// In AI Studio development, NODE_ENV is 'development' or K_SERVICE starts with 'ais-dev-'.
+// Only production builds/deployments should serve prebuilt static assets.
 const isProduction =
   process.env.NODE_ENV === 'production' ||
-  Boolean(process.env.K_SERVICE) ||
-  Boolean(process.env.K_REVISION) ||
-  (process.env.NODE_ENV !== 'development' && fs.existsSync(path.join(process.cwd(), 'dist', 'index.html')));
+  (process.env.NODE_ENV !== 'development' &&
+    Boolean(process.env.K_SERVICE) &&
+    !process.env.K_SERVICE.startsWith('ais-dev-')) ||
+  (process.env.NODE_ENV !== 'development' &&
+    !process.env.K_SERVICE &&
+    fs.existsSync(path.join(process.cwd(), 'dist', 'index.html')));
 
 // Health check endpoints for Cloud Run / load balancers
 app.get('/healthz', (_req, res) => {
